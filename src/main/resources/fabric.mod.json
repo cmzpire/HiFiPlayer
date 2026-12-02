@@ -1,0 +1,68 @@
+{
+	"schemaVersion": 1,
+	"id": "myfabricmod",
+	"version": "${version}",
+	"name": "HiFi Player",
+	"description": "Custom music discs made from your own local music.\n\n- Burn MP3 / FLAC onto discs, auto-transcoded to OGG Vorbis 160kbps\n- Real 3D spatial audio that fades naturally with distance",
+
+	"authors": [
+		{
+			"name": "PIREpire",
+			"contact": {
+				"email": "cmzpire@outlook.com"
+			}
+		}
+	],
+
+	"contributors": [
+		{
+			"name": "deepseek",
+			"role": "Code collaboration"
+		}
+	],
+
+	"contact": {
+		"homepage": "https://example.com/hifiplayer",
+		"sources": "https://github.com/yourname/hifiplayer",
+		"issues": "https://github.com/yourname/hifiplayer/issues"
+	},
+
+	"license": "MIT",
+	"icon": "assets/myfabricmod/icon.png",
+
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.yourname.myfabricmod.MyFabricMod"
+		],
+		"client": [
+			"com.yourname.myfabricmod.client.MyFabricModClient"
+		]
+	},
+	"mixins": [
+		"myfabricmod.mixins.json",
+		{
+			"config": "myfabricmod.client.mixins.json",
+			"environment": "client"
+		}
+	],
+
+	"depends": {
+		"fabricloader": ">=0.15.11",
+		"minecraft": ">=1.21 <1.22",
+		"java": ">=21",
+		"fabric-api": "*"
+	},
+
+	"custom": {
+		"modmenu": {
+			"links": {
+				"modmenu.discord": "https://discord.gg/example"
+			},
+			"badges": [
+				"client_and_server"
+			],
+			"update_checker": false
+		}
+	}
+}

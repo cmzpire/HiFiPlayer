@@ -1,0 +1,50 @@
+# gradle
+.gradle/
+build/
+out/
+classes/
+
+# eclipse
+*.launch
+
+# idea
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# vscode
+.settings/
+.vscode/
+bin/
+.classpath
+.project
+
+# macos
+*.DS_Store
+
+# fabric
+run/
+
+# java
+hs_err_*.log
+replay_*.log
+*.hprof
+*.jfr
+
+# 构建产物
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# 本地工具链（不随仓库分发）
+gradle-home/
+*.zip
+
+# 临时文件
+*.log
+*.tmp
+# AI 工具配置（不随仓库分发）
+.agents/
+.claude/
+AGENTS.md
+CLAUDE.md

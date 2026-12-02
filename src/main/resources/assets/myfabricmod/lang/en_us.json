@@ -1,0 +1,19 @@
+{
+  "key.hifiplayer.cancel": "Cancel download",
+  "category.hifiplayer": "HiFi Player",
+  "item.myfabricmod.blank_disc": "Blank Disc",
+  "item.myfabricmod.custom_disc": "HiFi Disc",
+  "text.hifiplayer.picker_title": "HiFi Player — Select tracks",
+  "text.hifiplayer.picker_hint": "Click to toggle. The first one names the disc.",
+  "text.hifiplayer.no_songs": "No songs found in the HiFi List folder",
+  "text.hifiplayer.burn": "Burn (none selected)",
+  "text.hifiplayer.burn_n": "Burn %s track(s)",
+  "text.hifiplayer.burning": "Burning %s track(s)...",
+  "text.hifiplayer.burn_done": "Disc burned: %s",
+  "text.hifiplayer.burn_failed": "Burning failed: %s",
+  "text.hifiplayer.too_many": "You can select at most %s tracks",
+  "text.hifiplayer.disc_empty": "No tracks on this disc",
+  "text.hifiplayer.disc_more": "  ...and %s more",
+  "text.hifiplayer.disc_shift_hint": "Hold [Shift] to show all",
+  "text.hifiplayer.disc_summary": "%s track(s) · %s"
+}

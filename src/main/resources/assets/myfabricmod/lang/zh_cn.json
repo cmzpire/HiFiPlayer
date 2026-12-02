@@ -1,0 +1,19 @@
+{
+  "key.hifiplayer.cancel": "取消下载",
+  "category.hifiplayer": "HiFi Player",
+  "item.myfabricmod.blank_disc": "空白唱片",
+  "item.myfabricmod.custom_disc": "HiFi 唱片",
+  "text.hifiplayer.picker_title": "HiFi Player — 选择曲目",
+  "text.hifiplayer.picker_hint": "点击勾选，第一首决定唱片名字",
+  "text.hifiplayer.no_songs": "HiFi List 文件夹里没有找到歌曲",
+  "text.hifiplayer.burn": "刻录（未选曲目）",
+  "text.hifiplayer.burn_n": "刻录 %s 首",
+  "text.hifiplayer.burning": "正在刻录 %s 首...",
+  "text.hifiplayer.burn_done": "刻录完成：%s",
+  "text.hifiplayer.burn_failed": "刻录失败：%s",
+  "text.hifiplayer.too_many": "最多只能选 %s 首",
+  "text.hifiplayer.disc_empty": "这张唱片上没有曲目",
+  "text.hifiplayer.disc_more": "  ...还有 %s 首",
+  "text.hifiplayer.disc_shift_hint": "按住 [Shift] 显示全部",
+  "text.hifiplayer.disc_summary": "共 %s 首 · %s"
+}

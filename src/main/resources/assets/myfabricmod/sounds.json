@@ -1,0 +1,10 @@
+{
+  "disc_silence": {
+    "sounds": [
+      {
+        "name": "myfabricmod:disc_silence",
+        "stream": false
+      }
+    ]
+  }
+}
