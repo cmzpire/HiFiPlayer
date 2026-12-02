@@ -19,6 +19,21 @@ jobs:
           java-version: '25'
           distribution: 'microsoft'
 
+      # 本地的 gradle-wrapper.properties 指向 file:///D:/... （作者机器离线环境的本地发行版），
+      # Linux 上没有这个路径，Gradle 会直接启动失败。这里在 CI 里改成官方地址。
+      - name: point gradle wrapper at the public distribution
+        run: |
+          printf '%s\n' \
+            'distributionBase=GRADLE_USER_HOME' \
+            'distributionPath=wrapper/dists' \
+            'distributionUrl=https\://services.gradle.org/distributions/gradle-9.8.2-bin.zip' \
+            'networkTimeout=10000' \
+            'validateDistributionUrl=true' \
+            'zipStoreBase=GRADLE_USER_HOME' \
+            'zipStorePath=wrapper/dists' \
+            > gradle/wrapper/gradle-wrapper.properties
+          cat gradle/wrapper/gradle-wrapper.properties
+
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
 
