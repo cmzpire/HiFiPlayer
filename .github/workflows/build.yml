@@ -1,7 +1,4 @@
-# Automatically build the project and run any configured tests for every push
-# and submitted pull request. This can help catch issues that only occur on
-# certain platforms or Java versions, and provides a first line of defence
-# against bad commits.
+# 每次 push / PR 自动构建，用来尽早发现只在特定平台或 JDK 上出现的问题。
 
 name: build
 on: [pull_request, push]
@@ -12,19 +9,26 @@ jobs:
     steps:
       - name: checkout repository
         uses: actions/checkout@v6
+
       - name: validate gradle wrapper
         uses: gradle/actions/wrapper-validation@v6
+
       - name: setup jdk
         uses: actions/setup-java@v5
         with:
           java-version: '25'
           distribution: 'microsoft'
+
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
+
+      # fabric-loom 的 processIncludeJars 不兼容 configuration cache，必须显式关掉
       - name: build
-        run: ./gradlew build
-      - name: capture build artifacts
-        uses: actions/upload-artifact@v7
+        run: ./gradlew build --no-configuration-cache --stacktrace
+
+      - name: upload jar
+        uses: actions/upload-artifact@v4
         with:
-          name: Artifacts
-          path: build/libs/
+          name: hifiplayer-jar
+          path: build/libs/*.jar
+          if-no-files-found: warn
