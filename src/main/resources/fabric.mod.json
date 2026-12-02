@@ -22,9 +22,8 @@
 	],
 
 	"contact": {
-		"homepage": "https://example.com/hifiplayer",
-		"sources": "https://github.com/yourname/hifiplayer",
-		"issues": "https://github.com/yourname/hifiplayer/issues"
+		"sources": "https://github.com/cmzpire/HiFiPlayer",
+		"issues": "https://github.com/cmzpire/HiFiPlayer/issues"
 	},
 
 	"license": "MIT",
