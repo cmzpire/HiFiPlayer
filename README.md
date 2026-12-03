@@ -54,12 +54,11 @@ Put MP3 or FLAC files into:
 
 ### 2. Craft a blank disc
 
-```
-I I I
-I P I      I = iron nugget
-I I I      P = paper
-             → 4 blank discs
-```
+<p align="center">
+  <img src="docs/crafting.png" alt="8 iron nuggets + 1 paper -> 4 blank discs" width="460">
+</p>
+
+8 iron nuggets around 1 paper in the center → 4 blank discs.
 
 ### 3. Burn
 
@@ -192,12 +191,11 @@ Bundled ffmpeg is distributed under the LGPL v2.1; see the ffmpeg project for de
 
 ### 2. 合成空白唱片
 
-```
-铁 纸 铁
-铁 铁 铁      铁 = 铁粒
-铁 铁 铁      纸 = 纸
-              → 4 张空白唱片
-```
+<p align="center">
+  <img src="docs/crafting.png" alt="8 铁粒 + 1 纸 → 4 张空白唱片" width="460">
+</p>
+
+8 个铁粒围住 1 张纸 → 4 张空白唱片。
 
 ### 3. 刻录
 
