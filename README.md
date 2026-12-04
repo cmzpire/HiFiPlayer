@@ -71,16 +71,6 @@ Songs are transcoded one by one. On a server they are also uploaded so other pla
 Put the burned disc into a jukebox. Walk around — the volume follows your distance,
 and the sound pans left/right as you move.
 
-### Commands
-
-| Command | Description |
-|---|---|
-| `/hifiplayer songs` | List files in `HiFi List` |
-| `/hifiplayer burn <n>` | Burn the n-th song directly |
-| `/hifiplayer cancel` | Cancel all in-progress downloads |
-| `/hifiplayer ping` | Show latency and current transfer rate |
-| `/hifiplayer stopaudio` | Stop all audio playback |
-
 ---
 
 ## How it works
@@ -93,7 +83,7 @@ HiFi List/*.flac              <id>.ogg
       ▼ ffmpeg -c:a libvorbis       ▼ ffmpeg → raw PCM (in memory)
   <id>.ogg  160 kbps                    │
       │                                 ▼ downmix to mono
-      ├─ songs/<id>.ogg  (local)    OpenAL source @ jukebox position
+      ├─ HiFi Downloads/<id>.ogg (local)    OpenAL source @ jukebox position
       │                                 │
       └─ upload → server                ▼ distance-based gain
           audio/<id>.ogg           your ears
@@ -208,16 +198,6 @@ Bundled ffmpeg is distributed under the LGPL v2.1; see the ffmpeg project for de
 把刻好的唱片放进唱片机。走动时音量会随距离变化，
 左右移动时声像也会跟着偏——就像现实里的音箱。
 
-### 命令
-
-| 命令 | 说明 |
-|---|---|
-| `/hifiplayer songs` | 列出 `HiFi List` 里的文件 |
-| `/hifiplayer burn <n>` | 直接刻第 n 首 |
-| `/hifiplayer cancel` | 取消所有进行中的下载 |
-| `/hifiplayer ping` | 显示延迟和当前传输速率 |
-| `/hifiplayer stopaudio` | 停止所有音频播放 |
-
 ---
 
 ## 工作原理
@@ -230,7 +210,7 @@ HiFi List/*.flac              <id>.ogg
       ▼ ffmpeg -c:a libvorbis       ▼ ffmpeg → 裸 PCM（内存中）
   <id>.ogg  160 kbps                    │
       │                                 ▼ 下混为单声道
-      ├─ songs/<id>.ogg（本地）     OpenAL 音源 @ 唱片机坐标
+      ├─ HiFi Downloads/<id>.ogg（本地）     OpenAL 音源 @ 唱片机坐标
       │                                 │
       └─ 上传 → 服务端                  ▼ 按距离算增益
           audio/<id>.ogg           你的耳朵
