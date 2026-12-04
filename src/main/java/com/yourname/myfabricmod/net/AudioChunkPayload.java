@@ -7,11 +7,6 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 import com.yourname.myfabricmod.MyFabricMod;
 
-/**
- * 服务端 -> 客户端：下发一首歌的音频数据块。
- *
- * total 是整首文件大小，offset 是本块起始位置，客户端按 offset 顺序落盘。
- */
 public record AudioChunkPayload(String songId, String ext, int total, int offset, byte[] data)
 		implements CustomPacketPayload {
 	public static final CustomPacketPayload.Type<AudioChunkPayload> TYPE =

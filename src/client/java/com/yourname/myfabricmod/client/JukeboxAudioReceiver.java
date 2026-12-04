@@ -14,22 +14,10 @@ import com.yourname.myfabricmod.net.AudioReadyPayload;
 import com.yourname.myfabricmod.net.JukeboxAudioPayload;
 import com.yourname.myfabricmod.net.PlayAtPayload;
 
-/**
- * 接收服务端的音频指令。
- *
- * 三人分工：
- *  - JukeboxAudioPayload.start  = 「准备」：只做下载，不出声
- *  - PlayAtPayload              = 「发令」：从指定毫秒处开始播（同步）
- *  - JukeboxAudioPayload.stop   = 停止
- *
- * 下载齐了之后回 AudioReadyPayload，服务端收齐所有人的就绪才发令，
- * 于是大家同一拍开始，中途进来的人也从当前位置接上。
- */
 public final class JukeboxAudioReceiver {
 	private JukeboxAudioReceiver() {
 	}
 
-	/** 同步进度：pos -> {ready, total} */
 	private static final Map<BlockPos, int[]> SYNC_STATUS = new ConcurrentHashMap<>();
 
 	public static int[] syncStatus(BlockPos pos) {
@@ -40,7 +28,6 @@ public final class JukeboxAudioReceiver {
 		return SYNC_STATUS;
 	}
 
-	/** 正在等音频下载完成的唱片机：pos -> 唱片数据 */
 	private static final Map<BlockPos, DiscData> PREPARING = new ConcurrentHashMap<>();
 
 	public static void initialize() {
@@ -74,9 +61,6 @@ public final class JukeboxAudioReceiver {
 						payload.data().size(), payload.pos());
 				// 只累加这张唱片自己的字节数。
 				// 注意：服务端每 20 tick 会重播一次播放通知（AudioBroadcast.tickRebroadcast），
-				// 同一台唱片机会反复触发 prepare。如果每次都 extend，分母会越加越大
-				// （10 首的歌会显示成 20 首、30 首…），所以只在「这台唱片机原来不在准备列表里」
-				// 或者「换了唱片」时才计入。
 				DiscData previous = PREPARING.put(payload.pos(), payload.data());
 				boolean freshMachine = previous == null;
 				boolean discChanged = previous != null && !previous.equals(payload.data());
@@ -113,29 +97,19 @@ public final class JukeboxAudioReceiver {
 	}
 
 	/**
-	 * 本轮需要下载的总曲目数（= 所有等待中唱片机的曲目数之和）。
 	 * 这个是**固定值**：不会因为某首下完而减少，HUD 用它当分母才不会被"
-	 * 越下越少"。
 	 */
-	/** 当前正在等待下载的唱片机位置（取消时用来逐个通知服务端） */
 	public static java.util.List<net.minecraft.core.BlockPos> preparingPositions() {
 		return java.util.List.copyOf(PREPARING.keySet());
 	}
 
-	/** 清空等待列表（取消下载后调用） */
 	public static void clearPreparing() {
 		PREPARING.clear();
 		SYNC_STATUS.clear();
 	}
 
 	/**
-	 * 按「当前所有准备中的唱片」重建会话分母。
-	 *
-	 * <p>以前是在 prepare 时**累加**，只要有残留（旧唱片没清干净、通知重播时
-	 * 判断失误）分母就会越撑越大 —— 5 首歌显示成 10 首、15 首。
-	 *
 	 * <p>现在每次都按 {@code PREPARING} 的真实内容重算，分母永远等于
-	 * 「正在下载的全部曲目数」。已下载字节不清空，界面不会跳回 0%。
 	 */
 	private static void rebuildSession() {
 		if (PREPARING.isEmpty()) {
@@ -165,7 +139,6 @@ public final class JukeboxAudioReceiver {
 		return n;
 	}
 
-	/** 每 tick：检查等待中的唱片机，音频齐了就向服务端报 ready */
 	public static void tick() {
 		if (PREPARING.isEmpty()) {
 			return;

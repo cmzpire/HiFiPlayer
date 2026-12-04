@@ -12,18 +12,13 @@ import com.yourname.myfabricmod.ModItems;
 import com.yourname.myfabricmod.MyFabricMod;
 
 /**
- * 客户端事件：
  * <ol>
- *   <li>手持空白唱片右键唱片机 → 打开选歌界面</li>
- *   <li>每 tick 按玩家位置更新音频的距离衰减</li>
- *   <li>刻录期间玩家死亡 → 立即中断刻录</li>
  * </ol>
  */
 public final class ClientEvents {
 	private ClientEvents() {
 	}
 
-	/** 上一 tick 是否在世界里，用于识别「退出世界回主菜单」 */
 	private static boolean wasInWorld = false;
 
 	public static void initialize() {
@@ -47,7 +42,6 @@ public final class ClientEvents {
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			// 回到主菜单（level == null）时停掉全部音频。
-			// DISCONNECT 事件在某些退出路径上不触发，这里是从世界状态兜底。
 			boolean inWorld = client.level != null;
 			if (wasInWorld && !inWorld) {
 				MyFabricMod.LOGGER.info("[{}] left world: stopping all audio", MyFabricMod.MOD_ID);

@@ -25,21 +25,12 @@ import org.lwjgl.system.MemoryUtil;
 import com.yourname.myfabricmod.DiscData;
 import com.yourname.myfabricmod.MyFabricMod;
 
-/**
- * 音频门面：优先 OpenAL（与原版唱片同一引擎，3D 定位最准），
- * 拿不到 OpenAL 上下文时回退 Java Sound。
- *
- * 支持多个唱片机同时播放：每个位置独立管理。
- * 一张唱片内的多首曲目串行播放。
- */
 public final class DiscAudioPlayer {
 	private DiscAudioPlayer() {
 	}
 
-	/** 后端开关：true = OpenAL（默认），false = Java Sound 回退 */
 	public static volatile boolean preferOpenAl = true;
 
-	/** 位置 -> 正在播放的唱片名 */
 	private static final Map<BlockPos, String> ACTIVE = new ConcurrentHashMap<>();
 
 	// ---- Java Sound 回退（单实例，多曲串行）----
@@ -111,13 +102,6 @@ public final class DiscAudioPlayer {
 		worker.start();
 	}
 
-	/**
-	 * 预下载整张唱片里本地缺失的曲目。
-	 *
-	 * 没有这一步时：播完第一首才去要第二首，玩家会经历「突然安静几十秒」。
-	 * 有了它，第一首播放期间后续曲目就在后台下好了。
-	 */
-	/** 对外暴露的预下载入口 */
 	public static void prefetch(DiscData data) {
 		prefetchAll(data);
 	}
@@ -135,7 +119,6 @@ public final class DiscAudioPlayer {
 		}
 	}
 
-	/** 该位置当前在播的唱片；没在播返回 null */
 	public static DiscData currentData(BlockPos pos) {
 		return preferOpenAl ? OpenAlDiscPlayer.currentData(pos) : null;
 	}
@@ -165,7 +148,6 @@ public final class DiscAudioPlayer {
 		return ACTIVE.containsKey(pos.immutable()) || OpenAlDiscPlayer.isPlaying(pos);
 	}
 
-	/** 主线程每 tick 调用 */
 	public static void updateListener(Vec3 eye, Vec3 lookDir) {
 		if (preferOpenAl) {
 			OpenAlDiscPlayer.updateListener(eye);

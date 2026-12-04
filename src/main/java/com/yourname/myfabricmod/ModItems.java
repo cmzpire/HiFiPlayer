@@ -18,23 +18,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.JukeboxPlayable;
 
 /**
- * 物品注册。
- *
- * 1.21.4 要点：
  *   1) 物品必须绑定 registryKey（settings.setId(key)），否则进不了创造模式物品栏、也找不到模型；
- *   2) 注册到 BuiltInRegistries.ITEM。
  */
 public final class ModItems {
 	private ModItems() {
 	}
 
-	/** 空白唱片：刻录前的载体 */
 	public static final Item BLANK_DISC = register("blank_disc", Item::new, new Item.Properties());
 
-	/** 刻录好的唱片：曲目列表存在 DiscData 组件里 */
 	public static final Item CUSTOM_DISC = register("custom_disc", Item::new, new Item.Properties());
 
-	/** 占位 JukeboxSong 的名字（对应 data/myfabricmod/jukebox_song/<name>.json） */
 	public static final String PLACEHOLDER_SONG = "custom_disc";
 
 	public static Item register(String name, Function<Item.Properties, Item> itemFactory, Item.Properties settings) {
@@ -44,12 +37,6 @@ public final class ModItems {
 		return Registry.register(BuiltInRegistries.ITEM, itemKey, item);
 	}
 
-	/**
-	 * 生成一张刻好的唱片。
-	 *
-	 * 默认命名 = 第一首曲目标题（通过 CUSTOM_NAME）。
-	 * 玩家用铁砧改名会覆盖 CUSTOM_NAME，从而得到自定义名字。
-	 */
 	public static ItemStack makeCustomDisc(List<DiscData.Track> tracks) {
 		// 用注册表直接查物品：避免静态字段在异常初始化顺序下变成 air
 		Item discItem = BuiltInRegistries.ITEM.get(MyFabricMod.id("custom_disc"));
@@ -74,12 +61,10 @@ public final class ModItems {
 		return stack;
 	}
 
-	/** 读曲目列表，普通物品返回 null */
 	public static DiscData getDiscData(ItemStack stack) {
 		return stack.get(DiscData.TYPE);
 	}
 
-	/** 是否为本 mod 的刻制唱片 */
 	public static boolean isCustomDisc(ItemStack stack) {
 		DiscData d = getDiscData(stack);
 		return d != null && !d.isEmpty();

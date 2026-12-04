@@ -9,14 +9,7 @@ import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioInputStream;
 
 /**
- * 纯手写的 WAV 解析器。
- *
- * <h2>为什么不用 AudioSystem</h2>
  * {@code AudioSystem.getAudioInputStream(File)} 靠 ServiceLoader 找 {@code AudioFileReader}，
- * 而本 mod 的解码库以 jar-in-jar 形式打包，ServiceLoader 扫不到 services 文件 ——
- * 在 Fabric 的 Knot classloader 下这条路不可靠。所以 RIFF/WAVE 头自己解析。
- *
- * <h2>职责边界</h2>
  * 只做 <b>读取</b>：把 WAV（PCM 或 μ-law）解成 {@link AudioInputStream}。
  * 编码交给 ffmpeg（见 {@link Ffmpeg}），所以这里没有任何写文件的代码。
  */
@@ -24,17 +17,9 @@ public final class WavIo {
 	private WavIo() {
 	}
 
-	/** 格式标签：线性 PCM */
 	private static final int FORMAT_PCM = 1;
-	/** 格式标签：μ-law（G.711） */
 	private static final int FORMAT_ULAW = 7;
 
-	/**
-	 * 读 WAV 文件，返回 PCM 的 AudioInputStream。
-	 *
-	 * <p>μ-law 编码的 WAV 会自动解码成 16bit 线性 PCM；
-	 * 其它位深（8/16/24/32）保持原样交给上层处理。
-	 */
 	public static AudioInputStream read(Path file) throws IOException {
 		return read(Files.readAllBytes(file));
 	}
@@ -106,10 +91,7 @@ public final class WavIo {
 	}
 
 	// ================================================================================================
-	//  μ-law 解码（G.711）
-	// ================================================================================================
 
-	/** 8bit μ-law 还原成 16bit 线性样本 */
 	public static short ulaw2linear(byte u) {
 		int v = (~u) & 0xFF;
 		int sign = v & 0x80;
@@ -120,8 +102,6 @@ public final class WavIo {
 		return (short) (sign != 0 ? -sample : sample);
 	}
 
-	// ================================================================================================
-	//  小端读取
 	// ================================================================================================
 
 	private static int le16(byte[] b, int p) {

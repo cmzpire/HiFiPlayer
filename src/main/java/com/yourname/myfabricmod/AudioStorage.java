@@ -11,22 +11,12 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
 
-/**
- * 服务端音频仓库：把客户端上传的音频按歌曲 id 存到世界目录下。
- *
- * 存在世界上（而不是服务端根目录）的好处：跟着存档走，
- * 复制/备份世界时音频一起带走。
- *
- * 目录结构：<world>/hifiplayer/audio/<songId>.<ext>
- */
 public final class AudioStorage {
 	private AudioStorage() {
 	}
 
-	/** 上传中的临时文件后缀 */
 	private static final String PART_SUFFIX = ".part";
 
-	/** 正在接收的上传：songId -> 已写入字节数 */
 	private static final Map<String, Integer> UPLOAD_PROGRESS = new ConcurrentHashMap<>();
 
 	public static Path audioDir(MinecraftServer server) {
@@ -38,7 +28,6 @@ public final class AudioStorage {
 		return dir;
 	}
 
-	/** 只允许十六进制 id，避免路径穿越 */
 	private static boolean validId(String songId) {
 		if (songId == null || songId.isBlank() || songId.length() > 64) {
 			return false;
@@ -78,10 +67,6 @@ public final class AudioStorage {
 		return finalPath(server, songId) != null;
 	}
 
-	/**
-	 * 写入一个上传块。offset==0 时截断重建。
-	 * 全部写完（offset+len >= total）时把 .part 改名为正式文件。
-	 */
 	public static synchronized boolean writeChunk(MinecraftServer server, String songId, String ext,
 			int total, int offset, byte[] data) {
 		if (!validId(songId) || total <= 0 || offset < 0 || data == null) {

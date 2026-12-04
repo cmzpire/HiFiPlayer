@@ -13,48 +13,28 @@ import com.yourname.myfabricmod.DiscData;
 import com.yourname.myfabricmod.MyFabricMod;
 import com.yourname.myfabricmod.net.BurnDiscPayload;
 
-/**
- * 刻录流程：把选中的若干首歌逐个转码 → 上传（仅多人）→ 生成唱片。
- * 全部在后台线程，完成后回主线程发包。
- */
 public final class DiscBurner {
-	/** 外部要求中断刻录（例如玩家死亡）。循环每轮检查一次 */
 	private static volatile boolean cancelled = false;
 
 	/**
-	 * 刻录会话代际。
-	 *
 	 * <p>{@code cancelled} 是全局布尔，取消后如果马上开始新一轮，新一轮会把
-	 * 它重置成 false —— 上一轮的后台线程跑到收尾时读到 false，就会照样发出
-	 * 唱片请求，表现就是「取消之后又录上了」。
-	 *
 	 * <p>每次 {@code burnAsync} / {@code cancel} 都让代数 +1，
-	 * 收尾时对比「自己启动时的代数」和「当前代数」，
-	 * 不一致就说明这一轮已经作废，直接丢弃。
 	 */
 	private static volatile int generation = 0;
 
-	/** 是否正在刻录（独立标志，不依赖 sessionTotal —— 后者可能残留导致界面卡死） */
 	private static volatile boolean burning = false;
 
 	private DiscBurner() {
 	}
 
 	/**
-	 * 中断当前刻录（玩家死亡、退出世界、点 Cancel 时调用）。
-	 *
 	 * <p><b>立即</b>把 {@code burning} 置 false：UI 靠这个标志决定
-	 * 「隐藏歌曲列表 + 画进度条」。如果等后台线程跑到 finally 才清，
-	 * 用户取消后立刻重新打开界面就会看到一片空白（列表没了、进度条也不画）。
-	 *
-	 * <p>后台线程仍会在下一首歌开始前停下（正在转码的那一首会跑完）。
 	 */
 	public static void cancel() {
 		cancelled = true;
 		generation++;          // 让所有进行中的会话作废
 		burning = false;
 		// 同时清掉刻录会话：这样 uploadBlocking 的循环会立刻退出，
-		// 不会再"取消之后还在传"，进度条/HUD 也会马上消失。
 		AudioTransfer.endSession();
 	}
 
@@ -73,7 +53,6 @@ public final class DiscBurner {
 			return;
 		}
 		// 按「专辑 → 曲目号」排序后再刻录，和界面列表顺序一致。
-		// 不受玩家点选顺序影响：先点第 3 首再点第 1 首，唱片里仍然是 1、3。
 		List<Path> list = new ArrayList<>(List.copyOf(sources));
 		MusicLibrary.sortByAlbumOrder(list);
 
@@ -141,7 +120,6 @@ public final class DiscBurner {
 					Path toSend = uploadFile != null ? uploadFile : localAudio;
 
 					// ---- 4. 上传（仅多人）----
-					// 单人游戏没有别的玩家要听，跳过上传可以省掉大量时间和流量。
 					if (needsUpload) {
 						boolean uploaded = AudioTransfer.uploadBlocking(toSend, id, 300_000L);
 						if (!uploaded) {
@@ -181,8 +159,6 @@ public final class DiscBurner {
 				AudioTransfer.endSession();
 				// 代际检查：只要这期间发生过 cancel 或新的 burnAsync，
 				// generation 就变了，说明这一轮已经作废 —— 绝对不能发唱片请求。
-				// （之前只看 cancelled 布尔值，取消后马上开新一轮会把它重置成 false，
-				//   结果上一轮照样发出请求，用户看到的就是「取消之后又录上了」。）
 				if (gen != generation || cancelled) {
 					MyFabricMod.LOGGER.info(
 							"[{}] burn session {} discarded (current {}, cancelled={})",
@@ -209,12 +185,10 @@ public final class DiscBurner {
 		t.start();
 	}
 
-	/** 单曲快捷刻录 */
 	public static void burnSingleAsync(Path source, Runnable onDone, Consumer<String> onError) {
 		burnAsync(List.of(source), onDone, onError);
 	}
 
-	/** 删掉临时的上传副本（和本地副本是同一份时不动） */
 	private static void cleanupTemp(Path uploadFile, Path localAudio) {
 		if (uploadFile == null || uploadFile.equals(localAudio)) {
 			return;

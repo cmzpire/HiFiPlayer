@@ -26,19 +26,11 @@ import com.yourname.myfabricmod.DiscData;
 import com.yourname.myfabricmod.MyFabricMod;
 
 /**
- * 唱片机音频引擎：把一张唱片里的曲目串行播放出来。
- *
- * <h2>三条 OpenAL 引擎硬规则（都踩过，别再踩）</h2>
  * <ol>
- *   <li>OpenAL 只对 <b>单声道</b> buffer 做 3D 空间化，立体声源的 AL_POSITION 会被忽略
- *       —— 所以所有音频都要下混成 mono。</li>
- *   <li>Minecraft 用 AL_INVERSE_DISTANCE 模型，该模型下 AL_MAX_DISTANCE 无效
  *       —— 所以距离衰减必须自己算（见 {@link #distanceGain}）。</li>
  *   <li>多台唱片机必须各自独立的 source，不能共用单例
  *       —— 所以每台唱片机一个 {@link Instance} + 一个线程。</li>
  * </ol>
- *
- * <h2>线程模型</h2>
  * 每个 {@link Instance} 跑在自己的线程里，主线程只负责调 API 和更新听者位置。
  * OpenAL 的 context 是线程绑定的，因此每次 AL 操作前都要 {@link HifiAudioContext#bind()}。
  */
@@ -47,71 +39,43 @@ public final class OpenAlDiscPlayer {
 	}
 
 	// ================================================================================================
-	//  一、常量
-	// ================================================================================================
 
-	/** 这个距离内音量满格 */
 	private static final float REFERENCE_DISTANCE = 8.0f;
-	/** 超出这个距离完全静音（但音频仍在播，只是增益为 0） */
 	private static final float MAX_DISTANCE = 32.4f;
 
-	/** 每个音源的缓冲数量（4 个足够平滑，太多会积压延迟） */
 	private static final int NUM_BUFFERS = 4;
-	/** 每个缓冲的采样数（8192 mono 16bit ≈ 0.37 秒 @22kHz） */
 	private static final int SAMPLES_PER_BUFFER = 8192;
 
-	/** 等待某首歌下载到本地的超时（毫秒） */
 	private static final long WAIT_AUDIO_TIMEOUT_MS = 180_000L;
 
-	/**
-	 * 收到「发令」后统一等待多久才真正出声（毫秒）。
-	 *
-	 * 作用：吸收「网络包到达时刻的差异」和「打开文件 / 解码首块的耗时差异」。
-	 * 大家都等同样长的时间再开始，起播时刻就对齐了；等待期间顺带完成预填充。
-	 * 取值要盖住「打开文件 + 解码首块 + 填满 4 个缓冲」的耗时（大 WAV 实测 100~500ms）。
-	 */
 	private static final int START_LEAD_MS = 800;
 
-	/** 暂停时轮询的间隔（毫秒） */
 	private static final long PAUSE_POLL_MS = 50;
-	/** 播放主循环的间隔（毫秒） */
 	private static final long TICK_MS = 10;
 
 	// ================================================================================================
-	//  二、全局状态（主线程更新，播放线程读取）
-	// ================================================================================================
 
-	/** 每台正在播放的唱片机：位置 -> 播放实例 */
 	private static final Map<BlockPos, Instance> INSTANCES = new ConcurrentHashMap<>();
 
 	/** 因为本地缺音频而没能播放的唱片机：位置 -> 唱片数据（下载完成后重试） */
 	private static final Map<BlockPos, Pending> PENDING = new ConcurrentHashMap<>();
 
-	/** 游戏是否暂停（ESC 菜单）；主线程每 tick 更新 */
 	private static volatile boolean paused = false;
 
-	/** 游戏内置音量（主音量 × 唱片分类）；主线程每 tick 更新 */
 	private static volatile float gameVolume = 1f;
 
-	/** 玩家眼睛位置，用于算距离衰减 */
 	private static volatile Vec3 listenerEye = null;
 
-	/** 等待重试的记录 */
 	private record Pending(DiscData data, int offsetMs) {
 	}
 
 	// ================================================================================================
-	//  三、对外接口
-	// ================================================================================================
 
-	/** 从头播放一张唱片 */
 	public static boolean play(BlockPos pos, DiscData data) {
 		return play(pos, data, 0);
 	}
 
 	/**
-	 * 从指定毫秒处开始播放（多人同步用：别人已经播到这个位置了，我接上去）。
-	 *
 	 * @return true 表示已由 OpenAL 接管
 	 */
 	public static boolean play(BlockPos pos, DiscData data, int startOffsetMs) {
@@ -140,10 +104,7 @@ public final class OpenAlDiscPlayer {
 	}
 
 	/**
-	 * 停止全部并等待线程退出。
-	 *
 	 * 必须 join：worker 负责 alSourceStop 和删除 source，不等它退完就返回，
-	 * 断开世界时音频可能残留（这个 bug 排查过很久）。
 	 */
 	public static void stopAll() {
 		List<Instance> snapshot = new ArrayList<>(INSTANCES.values());
@@ -158,7 +119,6 @@ public final class OpenAlDiscPlayer {
 		}
 	}
 
-	/** 该位置当前在播的唱片数据；没在播返回 null */
 	public static DiscData currentData(BlockPos pos) {
 		if (pos == null) {
 			return null;
@@ -175,13 +135,11 @@ public final class OpenAlDiscPlayer {
 		return inst != null && inst.isPlaying();
 	}
 
-	/** 主线程每 tick 调用：同步游戏暂停状态 */
 	public static void setPaused(boolean value) {
 		paused = value;
 	}
 
 	/**
-	 * 某首歌的音频就绪（下载完成）后，重试之前等待它的唱片机。
 	 * 由 {@link AudioTransfer} 在缓存落盘后调用。
 	 */
 	public static void retryFor(String songId) {
@@ -202,10 +160,7 @@ public final class OpenAlDiscPlayer {
 	}
 
 	// ================================================================================================
-	//  四、听者位置与音量
-	// ================================================================================================
 
-	/** 主线程每 tick 调用：更新听者位置 + 读取游戏音量设置 */
 	public static void updateListener(Vec3 eye) {
 		listenerEye = eye;
 		gameVolume = readGameVolume();
@@ -214,7 +169,6 @@ public final class OpenAlDiscPlayer {
 		}
 	}
 
-	/** 原版唱片机的声音归在 RECORDS 分类，这里保持一致（主音量 × 唱片音量） */
 	private static float readGameVolume() {
 		try {
 			var opts = net.minecraft.client.Minecraft.getInstance().options;
@@ -226,12 +180,6 @@ public final class OpenAlDiscPlayer {
 		}
 	}
 
-	/**
-	 * 距离衰减（平方衰减）。
-	 *
-	 * 为什么不用 AL_MAX_DISTANCE：MC 的 INVERSE_DISTANCE 模型下它无效，
-	 * 所以关掉 AL 自带衰减（ROLLOFF_FACTOR=0），全部自己算。
-	 */
 	private static float distanceGain(Vec3 eye, Vec3 src) {
 		if (eye == null || src == null) {
 			return 1f;
@@ -248,8 +196,6 @@ public final class OpenAlDiscPlayer {
 	}
 
 	// ================================================================================================
-	//  五、单台唱片机的播放实例
-	// ================================================================================================
 
 	private static final class Instance {
 		// ---- 5.1 字段 ----
@@ -257,9 +203,7 @@ public final class OpenAlDiscPlayer {
 		final BlockPos pos;
 		final DiscData data;
 		final Vec3 sourceVec;
-		/** 从唱片第几毫秒开始播（多人同步用） */
 		final int startOffsetMs;
-		/** 收到「发令」的时刻，用于计算统一等待 */
 		final long receivedAtMs = System.currentTimeMillis();
 
 		volatile Vec3 listenerEye;
@@ -322,7 +266,6 @@ public final class OpenAlDiscPlayer {
 
 				List<DiscData.Track> tracks = data.tracks();
 				// 只用「发令时给定的偏移」定位，不再预先加上 START_LEAD_MS。
-				// 真正的跳过量要等解码完、算出"实际已经过去多久"之后才知道（见下面）。
 				int startIdx = locateTrack(tracks, startOffsetMs);
 				if (startIdx >= tracks.size()) {
 					MyFabricMod.LOGGER.info("[{}] disc already finished at {} (offset {}ms)",
@@ -344,8 +287,6 @@ public final class OpenAlDiscPlayer {
 							MyFabricMod.MOD_ID, i + 1, tracks.size(), t.title(), t.id(), pos);
 
 					// 第一首：先打开（解码可能耗时 1~2 秒），再等到统一时刻，
-					// 然后按"实际已经过去多久"算跳过量 —— 这样慢的一端会自动多跳一点，
-					// 和快的一端保持同一播放位置，不会白白丢掉开头。
 					boolean first = (i == startIdx);
 					TrackSource source = openTrack(t, 0);
 					if (source == null) {
@@ -379,7 +320,6 @@ public final class OpenAlDiscPlayer {
 			}
 		}
 
-		/** 创建并配置音源 */
 		private int createSource() {
 			HifiAudioContext.bind();
 			int src = AL10.alGenSources();
@@ -415,7 +355,6 @@ public final class OpenAlDiscPlayer {
 			sourceId = -1;
 		}
 
-		/** 按累计时长定位到第几首开始 */
 		private static int locateTrack(List<DiscData.Track> tracks, int skipMs) {
 			int idx = 0;
 			int remain = skipMs;
@@ -430,7 +369,6 @@ public final class OpenAlDiscPlayer {
 			return idx;
 		}
 
-		/** 算出在第 idx 首曲目内部应该跳过多少毫秒 */
 		private static int remainingOffsetInTrack(List<DiscData.Track> tracks, int idx, int skipMs) {
 			int remain = skipMs;
 			for (int i = 0; i < idx; i++) {
@@ -440,23 +378,14 @@ public final class OpenAlDiscPlayer {
 		}
 
 		/**
-		 * 第一首曲目应该跳过多少毫秒。
-		 *
-		 * <p>基准是「发令时刻」，目标是让所有端播到同一个位置：
 		 * <pre>
-		 *   理想时刻 = receivedAt + LEAD
-		 *   如果现在已经过了理想时刻（解码慢），就跳过 (now - receivedAt)，
-		 *   让内容进度追上别人
-		 *   如果还没到（解码快），awaitStartMoment 已经等到位，跳过 LEAD
 		 * </pre>
-		 * 这样无论解码快慢，都不会丢掉歌曲开头。
 		 */
 		private int actualSkipMs(int baseOffsetMs) {
 			long elapsed = System.currentTimeMillis() - receivedAtMs;
 			return Math.max(0, baseOffsetMs + (int) Math.min(Integer.MAX_VALUE, elapsed));
 		}
 
-		/** 等到「收到发令 + START_LEAD_MS」这个统一时刻，然后各端一起出声 */
 		private void awaitStartMoment() throws InterruptedException {
 			long waitMs = (receivedAtMs + START_LEAD_MS) - System.currentTimeMillis();
 			if (waitMs > 0) {
@@ -466,7 +395,6 @@ public final class OpenAlDiscPlayer {
 
 		// ---- 5.4 单曲播放：所有音源共用同一套播放循环 ----
 
-		/** 打开一首曲目的音源；本地没有就请求下载并等待 */
 		private TrackSource openTrack(DiscData.Track track, int skipMs) throws Exception {
 			Path file = MusicLibrary.findById(track.id());
 
@@ -486,8 +414,6 @@ public final class OpenAlDiscPlayer {
 			}
 
 			// OGG：让 ffmpeg 解成内存 PCM 再播。
-			// 本环境的 stb_vorbis native 绑定对正常 OGG 会报 err=34，
-			// 而 ffmpeg 解码稳定，且全程不产生任何文件。
 			if (AudioDecoder.isOgg(file)) {
 				byte[] pcm = Ffmpeg.decodeToPcm(file);
 				if (pcm != null) {
@@ -501,7 +427,6 @@ public final class OpenAlDiscPlayer {
 		}
 
 
-		/** 阻塞等待下载，唱片机被停时提前放弃 */
 		private Path waitForAudio(String songId) throws InterruptedException {
 			long deadline = System.currentTimeMillis() + WAIT_AUDIO_TIMEOUT_MS;
 			while (running && !Thread.currentThread().isInterrupted()
@@ -521,10 +446,6 @@ public final class OpenAlDiscPlayer {
 			return null;
 		}
 
-		/**
-		 * 播放一个音源直到它放完（或被打断）。这是唯一的播放循环，
-		 * ogg 和解码两路都走这里。
-		 */
 		private void playThrough(int src, TrackSource source) throws Exception {
 			int[] buffers = new int[NUM_BUFFERS];
 			ShortBuffer scratch = MemoryUtil.memAllocShort(SAMPLES_PER_BUFFER);
@@ -600,7 +521,6 @@ public final class OpenAlDiscPlayer {
 			}
 		}
 
-		/** 平滑调整增益（避免走近走远时音量突变） */
 		private void applyGain(int src) {
 			float target = distanceGain(listenerEye, sourceVec) * gameVolume;
 			currentGain += (target - currentGain) * 0.25f;
@@ -612,22 +532,13 @@ public final class OpenAlDiscPlayer {
 	}
 
 	// ================================================================================================
-	//  六、音源抽象：ogg 与「内置解码器」两路，对播放循环暴露同一个接口
-	// ================================================================================================
 
-	/** 一个可以不断产出 mono 16bit PCM 的音源 */
 	private interface TrackSource extends AutoCloseable {
 		/**
-		 * 往指定的 AL buffer 填一块音频。
-		 *
 		 * @return false 表示已经读到结尾
 		 */
 		boolean fill(int alBuffer, ShortBuffer scratch) throws Exception;
 
-		/**
-		 * 跳到指定毫秒处（第一首对齐用）。
-		 * 默认不做事——只有能随机访问的音源才需要实现。
-		 */
 		default void seek(int ms) {
 		}
 
@@ -636,8 +547,6 @@ public final class OpenAlDiscPlayer {
 	}
 
 	/**
-	 * 内存 PCM —— 由 ffmpeg 解好的裸数据，直接喂 OpenAL。
-	 *
 	 * <p>数据是 16bit 小端交错、44.1kHz 立体声（见 {@link Ffmpeg#decodeToPcm}）。
 	 * 播放时下混成单声道，因为 OpenAL 只对单声道做 3D 空间化。
 	 */
@@ -712,7 +621,6 @@ public final class OpenAlDiscPlayer {
 		}
 	}
 
-	/** .ogg —— 用 Minecraft 自带的 stb_vorbis 解码 */
 	private static final class OggSource implements TrackSource {
 		private final ByteBuffer memory;
 		private final long decoder;
@@ -725,8 +633,6 @@ public final class OpenAlDiscPlayer {
 			byte[] raw = Files.readAllBytes(file);
 			// 用内存解码而不是 stb_vorbis_open_filename：
 			// 后者走 ANSI fopen，中文路径会失败（曾经的坑）。
-			// memByteBuffer(byte[]) 直接从数组复制并返回 position=0 / limit=len 的 buffer，
-			// 比 memAlloc + put + flip 少一步手工状态管理，不容易出错。
 			this.memory = org.lwjgl.BufferUtils.createByteBuffer(raw.length);
 			memory.put(raw).flip();
 
@@ -770,7 +676,6 @@ public final class OpenAlDiscPlayer {
 					MyFabricMod.MOD_ID, file.getFileName(), channels, sampleRate);
 		}
 
-		/** 只打印一次解码诊断，用来确认 PCM 数据是否合理 */
 		private boolean logged = false;
 
 		@Override
@@ -797,8 +702,6 @@ public final class OpenAlDiscPlayer {
 				AL10.alBufferData(alBuffer, AL10.AL_FORMAT_MONO16, pcm, sampleRate);
 			} else {
 				// 多声道下混成单声道。OpenAL 只对单声道 buffer 做 3D 定位。
-				// 用「所有声道取平均」而不是只取前两个：万一文件是 5.1 之类，
-				// 只读 L/R 会让帧偏移错位，听起来就是一片噪声。
 				mono.clear();
 				for (int i = 0; i < samples; i++) {
 					int base = i * channels;
@@ -838,7 +741,6 @@ public final class OpenAlDiscPlayer {
 			this.sampleRate = (int) fmt.getSampleRate();
 
 			// 只支持 16bit PCM。24bit/32bit 的帧大小不同，
-			// 按 16bit 读会把数据错位成一片噪声 —— 宁可明确失败也不要放噪声。
 			int bits = fmt.getSampleSizeInBits();
 			if (bits != 16) {
 				throw new IllegalStateException("unsupported bit depth " + bits

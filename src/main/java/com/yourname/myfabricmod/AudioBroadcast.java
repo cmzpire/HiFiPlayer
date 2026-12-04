@@ -23,14 +23,6 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import com.yourname.myfabricmod.net.JukeboxAudioPayload;
 
 /**
- * 服务端音频广播与「正在播放」状态保持。
- *
- * 三件事：
- *  1) stop：向附近玩家广播该唱片机停播；
- *  2) 记录 PLAYING：哪些唱片机正在播什么（玩家退出不影响，服务端是权威状态）；
- *  3) 补发：玩家进入范围时如果还没收到通知，主动补一次 start
- *     —— 这样中途进服的玩家也能听到别人正在放的歌，而不是只有触发播放那一刻在场的人才听得到。
- *
  * 注意：补发必须做「已通知」去重，否则每 tick 重发会让客户端不断从头开始播。
  */
 public final class AudioBroadcast {
@@ -42,10 +34,8 @@ public final class AudioBroadcast {
 	private static final long STOP_DEDUP_MS = 500L;
 	private static final Map<BlockPos, Long> LAST_STOP = new ConcurrentHashMap<>();
 
-	/** 正在播放的唱片机：位置 -> 曲目数据 */
 	private static final Map<BlockPos, DiscData> PLAYING = new ConcurrentHashMap<>();
 
-	/** 已收到 start 的玩家：玩家 UUID -> 该玩家已知的唱片机位置 */
 	private static final Map<UUID, Set<BlockPos>> NOTIFIED = new ConcurrentHashMap<>();
 
 	public static void stop(LevelAccessor level, BlockPos pos) {
@@ -73,7 +63,6 @@ public final class AudioBroadcast {
 		}
 	}
 
-	/** 首次播放时记录状态，并把已收到通知的玩家登记下来 */
 	public static void markPlaying(ServerLevel level, BlockPos pos, DiscData data) {
 		BlockPos key = pos.immutable();
 		PLAYING.put(key, data);
@@ -92,10 +81,6 @@ public final class AudioBroadcast {
 		return ModItems.isCustomDisc(stack);
 	}
 
-	/**
-	 * 每 20 tick 调一次：给范围内但尚未收到通知的玩家补发 start，
-	 * 同时清理离开范围/已下线的记录，避免重发和内存增长。
-	 */
 	public static void tickRebroadcast(MinecraftServer server) {
 		if (PLAYING.isEmpty()) {
 			NOTIFIED.clear();
@@ -135,7 +120,6 @@ public final class AudioBroadcast {
 		}
 	}
 
-	/** 玩家下线时清掉记录 */
 	public static void forget(UUID uuid) {
 		NOTIFIED.remove(uuid);
 	}

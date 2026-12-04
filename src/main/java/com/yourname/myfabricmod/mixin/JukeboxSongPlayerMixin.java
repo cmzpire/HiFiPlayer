@@ -31,9 +31,6 @@ import com.yourname.myfabricmod.MyFabricMod;
 import com.yourname.myfabricmod.net.JukeboxAudioPayload;
 
 /**
- * 唱片机播放起止 -> 通知附近玩家去播/停本地音频。
- *
- * 关键点：JukeboxSongPlayer.play/stop 是【服务端】逻辑，
  * 所以这个 mixin 必须注册在 common 的 mixins.json（两端都应用）。
  */
 @Mixin(JukeboxSongPlayer.class)

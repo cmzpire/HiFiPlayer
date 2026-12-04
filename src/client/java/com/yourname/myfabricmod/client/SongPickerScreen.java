@@ -14,17 +14,8 @@ import net.minecraft.network.chat.Component;
 import com.yourname.myfabricmod.DiscData;
 import com.yourname.myfabricmod.MyFabricMod;
 
-/**
- * 选歌界面。
- *
- * 布局策略（重点是别让底栏压住列表）：
- *   标题 12、状态行 28、列表从 44 开始、底栏固定在 height-28。
- *   每行 16px（按钮 14 + 间距 2），行数 = 可用高度 / 16，最多 8 行 = 16 首/页。
- *   窗口高时给满 8 行，窗口矮时自动少给几行（多翻两页），保证永远不重叠。
- */
 public class SongPickerScreen extends Screen {
 	private static final int COLS = 2;
-	/** 希望达到的行数（8 行 x 2 列 = 16 首/页） */
 	private static final int MAX_ROWS = 12;
 	private static final int BTN_W = 168;
 	private static final int BTN_H = 14;
@@ -39,7 +30,6 @@ public class SongPickerScreen extends Screen {
 	private List<Path> songs = List.of();
 	private int page = 0;
 
-	/** 本次 init 实际使用的行数/每页数量 */
 	private int rows = MAX_ROWS;
 	private int pageSize = MAX_ROWS * COLS;
 
@@ -192,7 +182,6 @@ public class SongPickerScreen extends Screen {
 		int pages = Math.max(1, (songs.size() + pageSize - 1) / pageSize);
 
 		// 这一行只画一个东西：有提示时显示提示，否则显示「已选/页码」。
-		// 两者都画会叠在一起（就是截图里那团乱码）。
 		if (status != Component.empty()) {
 			graphics.drawCenteredString(this.font, status, this.width / 2, STATUS_Y, statusColor);
 		} else {
@@ -210,18 +199,11 @@ public class SongPickerScreen extends Screen {
 		return false;
 
 	}
-	/** ESC 等价于取消：刻录中按 ESC 会中断刻录并关闭界面 */
 	@Override
 	public boolean shouldCloseOnEsc() {
 		return true;
 	}
 
-	/**
-	 * 关闭界面。
-	 *
-	 * <p>刻录中关闭 = 取消刻录：设中断标志后立即关界面，
-	 * 后台线程会在下一首歌开始前停下（正在转码的那一首会跑完，约 8~15 秒）。
-	 */
 	@Override
 	public void onClose() {
 		if (DiscBurner.isBurning()) {
@@ -232,17 +214,13 @@ public class SongPickerScreen extends Screen {
 		super.onClose();
 	}
 	/**
-	 * 每 tick 同步「是否正在刻录」。
-	 *
 	 * 刻录期间要把选歌列表藏起来 —— 否则进度条会和歌曲按钮画在同一片区域，
-	 * 变成截图里那种糊在一起的效果。底部按钮（翻页/刻录/Cancel）保持可见。
 	 */
 	@Override
 	public void tick() {
 		super.tick();
 		// 只看「是否在刻录」，不再叠加 sessionTotal 判断。
 		// 之前写成 isBurning() && sessionTotal > 0，而 sessionTotal 因为
-		// beginSession 被拦截一直是 0，结果列表不隐藏、进度条直接压在列表上。
 		boolean burning = DiscBurner.isBurning();
 		for (net.minecraft.client.gui.components.events.GuiEventListener child : this.children()) {
 			if (child instanceof ScrollingLabelButton) {
@@ -252,13 +230,6 @@ public class SongPickerScreen extends Screen {
 	}
 
 	/**
-	 * 刻录/传输进度。
-	 *
-	 * 为什么不在 DownloadHud 里画：HUD 的渲染时机在 Screen 之前，会被这个界面完全盖住。
-	 * 所以刻录期间要在这里自己画一份。
-	 *
-	 * 布局（居中在列表区域，刻录时列表已隐藏）：
-	 *   已完成 3 / 8 首
 	 *   ██████████░░░░░░░░░░
 	 *   37%
 	 */

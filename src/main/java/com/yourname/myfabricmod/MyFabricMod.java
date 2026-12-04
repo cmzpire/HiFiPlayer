@@ -24,7 +24,6 @@ public class MyFabricMod implements ModInitializer {
 		LOGGER.info("[{}] initialized (HiFi Player)", MOD_ID);
 	}
 
-	/** 统一生成命名空间 id */
 	public static ResourceLocation id(String path) {
 		return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
 	}

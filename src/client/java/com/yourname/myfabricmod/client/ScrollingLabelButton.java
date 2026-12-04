@@ -7,14 +7,10 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 
 /**
- * 一行歌曲按钮：左侧固定「勾选标记 + 序号」，右侧歌名超宽时滚动。
- *
  * 序号和勾选标记**不参与滚动**，否则歌名一滚就找不到自己点的是第几首。
  */
 public class ScrollingLabelButton extends Button {
-	/** 勾选标记占用宽度 */
 	private static final int MARK_W = 10;
-	/** 序号占用宽度（"99. " 大概 18px） */
 	private static final int INDEX_W = 20;
 
 	private static final float SPEED = 2.5f;
@@ -64,7 +60,6 @@ public class ScrollingLabelButton extends Button {
 		int textWidth = font.width(titleText);
 
 		// 不超宽，或者鼠标没放上来 → 静态显示，不滚动。
-		// 这样整页列表是静止的，只有悬停的那一条才会动，不会被一堆滚动的字晃花眼。
 		// 注意：静态显示也必须裁剪，否则超长标题会画到按钮外面去。
 		if (textWidth <= innerWidth || !this.isHovered()) {
 			scroll = 0f;

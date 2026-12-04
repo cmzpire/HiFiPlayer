@@ -14,56 +14,36 @@ import java.util.zip.GZIPInputStream;
 import com.yourname.myfabricmod.MyFabricMod;
 
 /**
- * ffmpeg 封装：负责 OGG 编码（刻录）与 OGG → PCM 解码（播放）。
- *
  * <h2>为什么必须借外部程序</h2>
- * Java 生态里只有 Vorbis <b>解码器</b>（JOrbis、stb_vorbis），没有可用的<b>编码器</b>。
- * 官方 libvorbis 是约 3 万行 C 代码，涉及 MDCT 变换、心理声学模型、码本训练、
- * 霍夫曼编码，移植到 Java 的工作量没有人做过。
- *
- * <h2>为什么播放也用它解</h2>
- * 实测本环境的 stb_vorbis native 绑定对正常的 OGG 会返回
  * {@code err=34 (invalid first page)}，而同一个文件 ffmpeg 和普通播放器都能播。
- * 既然 jar 里已经带了 ffmpeg，就让它把 OGG 解成裸 PCM 通过 stdout 交回来。
- *
- * <h2>ffmpeg 从哪来（三级查找）</h2>
  * <ol>
  *   <li><b>内置版</b>：jar 里带了 {@code /ffmpeg/ffmpeg.exe.gz}（约 30 MB），
  *       首次启动自动解压到 {@code <游戏目录>/myfabricmod/bin/ffmpeg.exe}</li>
  *   <li>系统 PATH 里的 {@code ffmpeg}</li>
- *   <li>常见安装位置</li>
  * </ol>
  */
 public final class Ffmpeg {
 	private Ffmpeg() {
 	}
 
-	/** 缓存找到的 ffmpeg 路径 */
 	private static volatile Path executable = null;
 	private static volatile boolean probed = false;
 
-	/** 单次调用超时（毫秒） */
 	private static final long TIMEOUT_MS = 180_000L;
 
-	/** 默认 OGG 码率（kbps） */
 	public static final int DEFAULT_BITRATE = 160;
 
-	/** 解码输出的采样率 / 声道数（与刻录时一致，便于后续处理） */
 	public static final int PCM_RATE = 44100;
 	public static final int PCM_CHANNELS = 2;
 
-	/** jar 内内置 ffmpeg 的路径 */
 	private static final String BUNDLED_RESOURCE = "/ffmpeg/ffmpeg.exe.gz";
 
-	// ================================================================================================
-	//  一、可用性检测
 	// ================================================================================================
 
 	public static boolean available() {
 		return locate() != null;
 	}
 
-	/** 找到就返回路径，找不到返回 null（结果缓存） */
 	public static Path locate() {
 		if (probed) {
 			return executable;
@@ -97,8 +77,6 @@ public final class Ffmpeg {
 	}
 
 	// ================================================================================================
-	//  二、内置 ffmpeg：从 jar 解压到游戏目录
-	// ================================================================================================
 
 	private static Path bundledTarget() {
 		try {
@@ -109,7 +87,6 @@ public final class Ffmpeg {
 		}
 	}
 
-	/** 确保内置 ffmpeg 已解压好。只解压一次。 */
 	private static Path ensureBundled() {
 		Path target = bundledTarget();
 		if (target == null) {
@@ -139,8 +116,6 @@ public final class Ffmpeg {
 		}
 	}
 
-	// ================================================================================================
-	//  三、外部查找
 	// ================================================================================================
 
 	private static Path searchPath() {
@@ -191,12 +166,8 @@ public final class Ffmpeg {
 	}
 
 	// ================================================================================================
-	//  四、编码：源文件 → OGG（刻录用）
-	// ================================================================================================
 
 	/**
-	 * 把任意音频转成 OGG Vorbis。
-	 *
 	 * @param bitrateKbps 目标码率，≤0 用默认
 	 * @return 生成的 ogg；失败返回 null
 	 */
@@ -278,15 +249,8 @@ public final class Ffmpeg {
 	}
 
 	// ================================================================================================
-	//  五、解码：OGG → 内存 PCM（播放用，不产生任何文件）
-	// ================================================================================================
 
 	/**
-	 * 把 OGG 解成裸 PCM（16bit 小端交错，44.1kHz 立体声），全程放在内存里。
-	 *
-	 * <p>内存占用：4 分钟的歌约 42 MB（44100 × 2ch × 2byte × 240s）。
-	 * 同一时刻只有一首歌在播，可以接受。
-	 *
 	 * @return PCM 字节；失败返回 null
 	 */
 	public static byte[] decodeToPcm(Path src) {

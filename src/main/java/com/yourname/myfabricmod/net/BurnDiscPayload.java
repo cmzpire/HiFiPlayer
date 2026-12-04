@@ -10,10 +10,6 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import com.yourname.myfabricmod.DiscData;
 import com.yourname.myfabricmod.MyFabricMod;
 
-/**
- * 客户端 -> 服务端：把这些曲目刻到手上的空白唱片上。
- * 最多 DiscData.MAX_TRACKS 首。
- */
 public record BurnDiscPayload(List<DiscData.Track> tracks) implements CustomPacketPayload {
 	public static final CustomPacketPayload.Type<BurnDiscPayload> TYPE =
 			new CustomPacketPayload.Type<>(MyFabricMod.id("burn_disc"));

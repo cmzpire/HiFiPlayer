@@ -10,18 +10,10 @@ import net.minecraft.network.chat.Component;
 import com.yourname.myfabricmod.DiscData;
 import com.yourname.myfabricmod.ModItems;
 
-/**
- * 鼠标悬停在刻制唱片上时列出曲目。
- *
- * Minecraft 的 tooltip 是静态文本，不支持滚动，所以按原版惯例：
- *   默认只显示前 5 首，其余折叠成一行提示；
- *   按住 Shift 展开全部（唱片最多 20 首，展开也不会太夸张）。
- */
 public final class DiscTooltip {
 	private DiscTooltip() {
 	}
 
-	/** 不按 Shift 时显示的曲目数 */
 	private static final int COLLAPSED_LINES = 5;
 
 	public static void initialize() {

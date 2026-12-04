@@ -14,45 +14,23 @@ import java.util.stream.Stream;
 
 import net.fabricmc.loader.api.FabricLoader;
 
-/**
- * 本地音乐库：扫描游戏目录下的 <b>HiFi List</b> 文件夹，
- * 用 ffmpeg 把选中的歌转成 ogg 放进 HiFi Downloads。
- *
- * 目录（都在 .minecraft 下）：
- *   HiFi List            玩家把自己想刻的歌放这里（mod 首次运行会自动创建）
- *   HiFi Downloads    转换产物，游戏播放的就是这里
- */
 public final class MusicLibrary {
 	public static final int MAX_TRACKS = 20;
 
-	/**
-	 * 允许放进 HiFi List 的源文件格式。
-	 *
-	 * 只收 MP3 / FLAC —— 它们会被转成 OGG 播放与分发。
-	 * 不再接受 WAV（体积太大）和 OGG（本身就是成品，没必要再转）。
-	 */
 	private static final String[] SUPPORTED = { ".mp3", ".flac" };
 
 	public static Path gameDir() {
 		return FabricLoader.getInstance().getGameDir();
 	}
 
-	/** 玩家的歌曲目录：<游戏目录>/HiFi List */
 	public static Path musicDir() {
 		return gameDir().resolve("HiFi List");
 	}
 
-	/**
-	 * 刻录/下载的成品音频目录：<游戏目录>/HiFi Downloads
-	 *
-	 * <p>和玩家的 <code>HiFi List</code>（素材）分开放，一眼能看出哪个是自己的歌、
-	 * 哪个是 mod 生成的。
-	 */
 	public static Path songsDir() {
 		return gameDir().resolve("HiFi Downloads");
 	}
 
-	/** 首次访问时创建目录，避免玩家找不到地方放歌 */
 	public static void ensureDirs() {
 		try {
 			Files.createDirectories(musicDir());
@@ -63,7 +41,6 @@ public final class MusicLibrary {
 		}
 	}
 
-	/** 扫描 HiFi List，按文件名排序，最多 MAX_TRACKS 首 */
 	public static List<Path> scan() {
 		Path dir = musicDir();
 		try {
@@ -90,7 +67,6 @@ public final class MusicLibrary {
 		}
 	}
 
-	/** 把源文件转成 ogg，返回最终 ogg 路径；失败抛 IOException */
 	public static Path convert(Path source) throws IOException, InterruptedException {
 		Files.createDirectories(songsDir());
 
@@ -129,7 +105,6 @@ public final class MusicLibrary {
 		return target;
 	}
 
-	/** 读时长（秒）：优先 ffprobe，没有就用 ffmpeg -i 的输出解析 */
 	public static int probeSeconds(Path file) {
 		String ffprobe = findOnPath("ffprobe");
 		if (ffprobe != null) {
@@ -204,33 +179,28 @@ public final class MusicLibrary {
 		return null;
 	}
 
-	/** UI 显示用标题：去掉扩展名 */
 	public static String titleOf(Path source) {
 		String n = source.getFileName().toString();
 		int dot = n.lastIndexOf('.');
 		return dot > 0 ? n.substring(0, dot) : n;
 	}
 
-	/** 稳定的歌曲 id（同一文件名永远一样） */
 	public static String idOf(Path source) {
 		return Integer.toHexString(source.getFileName().toString().hashCode());
 	}
 
-	/** 小工具：避免这个类直接依赖 MyFabricMod 造成循环 */
 	private static final class MyFabricModLog {
 		static void warn(String msg) {
 			com.yourname.myfabricmod.MyFabricMod.LOGGER.warn(msg);
 		}
 	}
 
-	/** 按歌曲 id 在 HiFi List 里找原始文件（id = 文件名的 hashCode 十六进制） */
 	public static Path findById(String songId) {
 		if (songId == null || songId.isBlank()) {
 			return null;
 		}
 		// 1) 刻录时生成的本地播放副本（OGG 160kbps，已是 16bit 44.1k 立体声）
 		//    注意：这里必须优先 .ogg —— 如果退回 HiFi List 的原始文件，
-		//    可能是 24bit / 48kHz，播放器按 16bit 解就会变成噪声。
 		for (String ext : new String[] {".ogg", ".wav"}) {
 			Path local = songsDir().resolve(songId + ext);
 			if (Files.isRegularFile(local)) {
@@ -247,7 +217,6 @@ public final class MusicLibrary {
 		return AudioTransfer.findCached(songId);
 	}
 
-	/** 扫描全部可播放文件（不受 20 首展示上限影响） */
 	public static java.util.List<Path> scanAll() {
 		Path dir = musicDir();
 		try {
@@ -273,22 +242,10 @@ public final class MusicLibrary {
 			return java.util.List.of();
 		}
 	}
-	/** 专辑/曲目号缓存，避免每次扫描都重读文件头 */
 	private static final java.util.Map<String, String[]> TAG_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
 
 	/**
-	 * 排序规则：
-	 *   1) 专辑名首字母（不区分大小写）
-	 *   2) 同一专辑内按 TRACKNUMBER
-	 *   3) 再按文件名
-	 * 没有专辑标签的文件排在最后。
-	 */
-	/**
-	 * 按「专辑名 → 曲目号 → 文件名」原地排序。
-	 *
 	 * <p>和界面列表用的是同一套规则（{@link #compareByAlbumThenTrack}），
-	 * 所以刻出来的唱片曲目顺序和玩家在列表里看到的顺序完全一致，
-	 * 不受"谁先点选"的影响。
 	 */
 	public static void sortByAlbumOrder(java.util.List<Path> list) {
 		list.sort(MusicLibrary::compareByAlbumThenTrack);
@@ -326,7 +283,6 @@ public final class MusicLibrary {
 		}
 	}
 
-	/** 读 ALBUM / TRACKNUMBER（目前支持 FLAC 的 Vorbis comment） */
 	private static String[] tags(Path file) {
 		String key = file.toAbsolutePath().toString();
 		return TAG_CACHE.computeIfAbsent(key, k -> readTags(file));
@@ -357,16 +313,7 @@ public final class MusicLibrary {
 	}
 
 	// ================================================================================================
-	//  MP3 的 ID3v2 标签解析（手写，不引额外依赖）
-	// ================================================================================================
 
-	/**
-	 * 从 ID3v2 头里读 ALBUM(TALB) 和 TRACKNUMBER(TRCK)。
-	 *
-	 * <p>为什么手写：mod 里只有 mp3spi / jlayer 这些<b>解码</b>库，
-	 * 没有任何 ID3 标签解析器。而排序完全依赖专辑名和曲目号，
-	 * 读不到就退化成按文件名排，用户会看到"新增的歌全堆在最后"。
-	 */
 	private static String[] readMp3Tags(Path file) {
 		try (var in = Files.newInputStream(file)) {
 			byte[] header = in.readNBytes(10);
@@ -426,7 +373,6 @@ public final class MusicLibrary {
 		}
 	}
 
-	/** ID3 文本帧：第 1 字节是编码，后面是文本 */
 	private static String decodeId3Text(byte[] b, int off, int len) {
 		if (len < 1) {
 			return null;

@@ -7,12 +7,6 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 import com.yourname.myfabricmod.MyFabricMod;
 
-/**
- * 服务端 -> 客户端：这首歌的音频状态。
- *
- * available=true 表示服务端有副本，total 是字节数，随后会连续下发 AudioChunkPayload；
- * available=false 表示服务端也没有（刻录者从未上传过），客户端只能静音。
- */
 public record AudioStatusPayload(String songId, boolean available, int total)
 		implements CustomPacketPayload {
 	public static final CustomPacketPayload.Type<AudioStatusPayload> TYPE =

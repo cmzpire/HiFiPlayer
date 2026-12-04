@@ -7,18 +7,11 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
 /**
- * 屏幕顶部 / 选歌界面内的音频传输进度。
- *
- * <p>三行，从上到下：
  * <pre>
- *   已完成 3 / 8 首
  *   ██████████░░░░░░░░░░
  *   57.3%   1.24 MB/s
  * </pre>
- *
- * <p>百分比是<b>字节级实时进度</b>（不是按曲目数跳变），所以能看到 31.2%、57.3% 这种值。
  * 下载会话用 {@link AudioTransfer#beginByteSession} 开，刻录转码会话没有字节总量，
- * 会退回按曲目数算。
  */
 public final class DownloadHud {
 	private DownloadHud() {
@@ -51,8 +44,6 @@ public final class DownloadHud {
 	}
 
 	/**
-	 * 画三行进度（HUD 和选歌界面共用）。
-	 *
 	 * @param cx 水平中心
 	 * @param top 第一行的 y
 	 */

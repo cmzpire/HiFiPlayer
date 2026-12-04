@@ -11,11 +11,6 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import com.yourname.myfabricmod.DiscData;
 import com.yourname.myfabricmod.MyFabricMod;
 
-/**
- * 服务端 -> 客户端：这个位置的唱片机开始/停止播放某张唱片。
- *
- * 带上整张唱片的曲目列表，客户端按顺序串行播放。
- */
 public record JukeboxAudioPayload(BlockPos pos, DiscData data, boolean playing)
 		implements CustomPacketPayload {
 	public static final CustomPacketPayload.Type<JukeboxAudioPayload> TYPE =

@@ -8,13 +8,6 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 import com.yourname.myfabricmod.MyFabricMod;
 
-/**
- * 服务端 -> 客户端：这台唱片机的同步进度。
- *
- * ready = 已就绪人数，total = 需要等待的总人数。
- * 播放端（刻录者）据此看到「还在等 2 个人下载」，
- * 接收端也能知道自己是不是那个拖后腿的。
- */
 public record SyncStatusPayload(BlockPos pos, int ready, int total)
 		implements CustomPacketPayload {
 	public static final CustomPacketPayload.Type<SyncStatusPayload> TYPE =

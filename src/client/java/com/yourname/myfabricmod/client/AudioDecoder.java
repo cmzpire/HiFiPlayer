@@ -12,21 +12,9 @@ import javax.sound.sampled.AudioSystem;
 import com.yourname.myfabricmod.MyFabricMod;
 
 /**
- * 内置音频解码：把 MP3 / FLAC / WAV 解成 16bit PCM 流，喂给 OpenAL。
- *
- * ★ 为什么不用 AudioSystem.getAudioInputStream(File)：
- *   解码库（jflac / mp3spi）是通过 META-INF/services 的 SPI 机制注册给 AudioSystem 的。
- *   但它们以 **jar-in-jar（嵌套 jar）** 形式打进 mod 时，Java 的 ServiceLoader
- *   扫不到嵌套 jar 里的 services 文件 —— 结果就是运行时报
  *   `UnsupportedAudioFileException: format not supported`。
- *
- *   所以这里直接 new 具体的 SPI 实现类，跳过 ServiceLoader 查找。
- *
- * 各格式的来源：
  *   .mp3  -> mp3spi (MpegAudioFileReader) + JLayer
  *   .flac -> jflac (FlacAudioFileReader)
- *   .wav  -> JDK 内置 AudioSystem
- *   .ogg  -> 不走这里（用 LWJGL 的 stb_vorbis）
  */
 public final class AudioDecoder {
 	private AudioDecoder() {
@@ -40,7 +28,6 @@ public final class AudioDecoder {
 		return file.getFileName().toString().toLowerCase(Locale.ROOT);
 	}
 
-	/** 打开解码流，统一成 16bit PCM（保持源采样率与声道数） */
 	public static AudioInputStream open(Path file) throws Exception {
 		String name = nameOf(file);
 
@@ -95,14 +82,6 @@ public final class AudioDecoder {
 		throw new IOException("unsupported audio format: " + base);
 	}
 
-	/**
-	 * FLAC 专用打开逻辑。
-	 *
-	 * 16bit 及以下：用 FlacFormatConversionProvider 直接转 PCM。
-	 * 24bit（很多 Remaster/母带版本）：该转换器会抛 "unsupported audio format"，
-	 *   改用 Flac2PcmAudioInputStream 解出原始位深 PCM，再交给 JDK 内置的
-	 *   位深转换器降到 16bit —— JDK 的 PCM→PCM 转换是内置的，不受 SPI 影响。
-	 */
 	private static AudioInputStream openFlac(Path file) throws Exception {
 		AudioInputStream probe = new org.jflac.sound.spi.FlacAudioFileReader()
 				.getAudioInputStream(file.toFile());
@@ -132,7 +111,6 @@ public final class AudioDecoder {
 		return new org.jflac.sound.spi.Flac2PcmAudioInputStream(fis, rawBits, -1);
 	}
 
-	/** 读时长（秒），失败返回 -1 */
 	public static int durationSeconds(Path file) {
 		String name = nameOf(file);
 
@@ -178,13 +156,6 @@ public final class AudioDecoder {
 		return -1;
 	}
 
-	/**
-	 * 直接解析 FLAC 文件头的 STREAMINFO，拿到精确时长。
-	 *
-	 * 4 字节 magic "fLaC" + 4 字节 block header 之后才是 STREAMINFO 数据；
-	 * 采样率/声道/位深/总采样数又位于 STREAMINFO 内偏移 10，
-	 * 合计文件偏移 8 + 10 = 18。
-	 */
 	public static int flacDurationSeconds(Path file) {
 		try (java.io.InputStream in = Files.newInputStream(file)) {
 			byte[] h = new byte[42];
