@@ -13,7 +13,6 @@ public class MyFabricModClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
-		DiscCommands.initialize();
 		ClientEvents.initialize();
 		JukeboxAudioReceiver.initialize();
 		DiscTooltip.initialize();

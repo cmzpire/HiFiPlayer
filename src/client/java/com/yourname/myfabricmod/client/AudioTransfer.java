@@ -24,7 +24,7 @@ import com.yourname.myfabricmod.net.AudioUploadPayload;
 /**
  * 客户端侧的音频传输：把本地歌曲上传到服务端，或从服务端下载缺失的歌曲并缓存。
  *
- * 缓存目录：<gameDir>/myfabricmod/cache/<songId>.<ext>
+ * 缓存目录：<gameDir>/HiFi Downloads/cache/<songId>.<ext>
  * 播放时先找 HiFi List（自己的歌），再找缓存（别人上传的歌）。
  */
 public final class AudioTransfer {
@@ -399,9 +399,19 @@ public final class AudioTransfer {
 		}
 	}
 
+	/**
+	 * 从服务端下载的音频缓存目录：<游戏目录>/HiFi Downloads/cache
+	 *
+	 * <p>统一放在 HiFi Downloads 下面，玩家一眼能找到 mod 生成的所有文件：
+	 * <pre>
+	 *   HiFi Downloads/
+	 *   ├── &lt;hash&gt;.ogg       刻录时本地转码的成品
+	 *   └── cache/           多人模式从服务端下载的
+	 * </pre>
+	 */
 	public static Path cacheDir() {
 		Path dir = Minecraft.getInstance().gameDirectory.toPath()
-				.resolve(MyFabricMod.MOD_ID).resolve("cache");
+				.resolve("HiFi Downloads").resolve("cache");
 		try {
 			Files.createDirectories(dir);
 		} catch (IOException ignored) {

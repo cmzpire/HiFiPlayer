@@ -16,11 +16,11 @@ import net.fabricmc.loader.api.FabricLoader;
 
 /**
  * 本地音乐库：扫描游戏目录下的 <b>HiFi List</b> 文件夹，
- * 用 ffmpeg 把选中的歌转成 ogg 放进 myfabricmod/songs。
+ * 用 ffmpeg 把选中的歌转成 ogg 放进 HiFi Downloads。
  *
  * 目录（都在 .minecraft 下）：
  *   HiFi List            玩家把自己想刻的歌放这里（mod 首次运行会自动创建）
- *   myfabricmod/songs    转换产物，游戏播放的就是这里
+ *   HiFi Downloads    转换产物，游戏播放的就是这里
  */
 public final class MusicLibrary {
 	public static final int MAX_TRACKS = 20;
@@ -42,9 +42,14 @@ public final class MusicLibrary {
 		return gameDir().resolve("HiFi List");
 	}
 
-	/** 转码产物目录 */
+	/**
+	 * 刻录/下载的成品音频目录：<游戏目录>/HiFi Downloads
+	 *
+	 * <p>和玩家的 <code>HiFi List</code>（素材）分开放，一眼能看出哪个是自己的歌、
+	 * 哪个是 mod 生成的。
+	 */
 	public static Path songsDir() {
-		return gameDir().resolve("myfabricmod").resolve("songs");
+		return gameDir().resolve("HiFi Downloads");
 	}
 
 	/** 首次访问时创建目录，避免玩家找不到地方放歌 */
@@ -52,6 +57,7 @@ public final class MusicLibrary {
 		try {
 			Files.createDirectories(musicDir());
 			Files.createDirectories(songsDir());
+
 		} catch (IOException e) {
 			MyFabricModLog.warn("cannot create music dirs: " + e);
 		}

@@ -53,7 +53,7 @@ public final class OpenAlDiscPlayer {
 	/** 这个距离内音量满格 */
 	private static final float REFERENCE_DISTANCE = 8.0f;
 	/** 超出这个距离完全静音（但音频仍在播，只是增益为 0） */
-	private static final float MAX_DISTANCE = 38.4f;
+	private static final float MAX_DISTANCE = 32.4f;
 
 	/** 每个音源的缓冲数量（4 个足够平滑，太多会积压延迟） */
 	private static final int NUM_BUFFERS = 4;

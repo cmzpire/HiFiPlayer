@@ -55,9 +55,6 @@
 
 	"custom": {
 		"modmenu": {
-			"links": {
-				"modmenu.discord": "https://discord.gg/example"
-			},
 			"badges": [
 				"client_and_server"
 			],
