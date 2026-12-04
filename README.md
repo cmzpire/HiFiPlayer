@@ -116,7 +116,7 @@ cd HiFiPlayer
 ./gradlew build --no-configuration-cache
 ```
 
-Output: `build/libs/hifiplayer-1.0.0.jar`
+Output: `build/libs/hifiplayer-1.0.1.jar`
 
 **Note**: `src/client/resources/ffmpeg/ffmpeg.exe.gz` (~30 MB) is the bundled encoder.
 It is committed to the repo so a fresh clone builds without extra steps.
@@ -253,7 +253,7 @@ cd HiFiPlayer
 ./gradlew build --no-configuration-cache
 ```
 
-产物：`build/libs/hifiplayer-1.0.0.jar`
+产物：`build/libs/hifiplayer-1.0.1.jar`
 
 **说明**：`src/client/resources/ffmpeg/ffmpeg.exe.gz`（约 30 MB）是内置的编码器。
 它被提交进了仓库，所以克隆下来直接就能构建，不需要额外步骤。
